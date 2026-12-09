@@ -26,6 +26,9 @@ export function GET() {
     `Health: ${BRAND.url}/api/health`,
     `ElyquantBeacon: ${beaconLive() ? CONTRACTS.beacon : "not deployed yet"}`,
     `ElyquantRaffle: ${raffleLive() ? CONTRACTS.raffle : "not deployed yet"}`,
+    ...(beaconLive() && raffleLive()
+      ? [`Deployed: beacon at ${CHAIN.name} block ${CONTRACTS.block} (tx ${CONTRACTS.beaconTx}), raffle tx ${CONTRACTS.raffleTx}; source verified on Sourcify (https://repo.sourcify.dev/${CHAIN.id}/${CONTRACTS.beacon}); check with npm run verify-deployment`]
+      : []),
     ...(hasGithub ? [`Source: ${BRAND.github}`] : []),
     ...(BRAND.hasX ? [`X: ${BRAND.x}`] : []),
   ];

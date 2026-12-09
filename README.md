@@ -8,10 +8,10 @@ The "quant" in Elyquant stands for post-quantum: the beacon uses only keccak256 
 
 ## Read this before anything else
 
-This repository is the working code behind https://useelyquant.xyz.
+This repository is the working code behind https://useelyquant.xyz (live; `/api/proof` and `/api/health` show the deployment and the commit it serves).
 
-- **Built and tested, not deployed yet.** `ElyquantBeacon` and `ElyquantRaffle` are not on Elysium yet. Until they are, every page that reads them says "not deployed yet" and shows no rounds, numbers or raffles.
-- **What the site does once they are:** live rounds (open, final with the number, or failed), one page per round with every reveal and its transaction, a "Recompute in the browser" button that re-derives the round from chain events with no wallet, contributor stakes and slashes, raffles with winners recomputed in the browser, and measured gas from real receipts.
+- **Deployed and source-verified on Elysium, no rounds yet.** `ElyquantBeacon` (0xe2099ae2defc30e69f6b07302ad415f9f1f5ad04) and `ElyquantRaffle` (0x38b42ac72c17a920079f3a9c2a702c07c3479caf) went live on 9 Dec 2026 (beacon deployed at block 20,988,470); both match this repository byte for byte (`npm run verify-deployment`) and are verified on Sourcify. No contributor has joined yet, so there are no final rounds, numbers or raffles until the team's contributors run. Pages show that state instead of figures.
+- **What the site shows:** live rounds (open, final with the number, or failed), one page per round with every reveal and its transaction, a "Recompute in the browser" button that re-derives the round from chain events with no wallet, contributor stakes and slashes, raffles with winners recomputed in the browser, and measured gas from real receipts.
 - **Who could know a number in advance:** while every contributor is run by the team, the team could know each round's number in advance: a contributor's future values are fixed by the hash chain it committed at join. Independent contributors remove that; `/contributors` labels each one as team or independent.
 - **The known limit, stated plainly:** the last contributor to reveal in a round can compute the number with and without its value and withhold if it prefers the second. That is a choice between two outputs, it costs a slash every time, and colluding contributors get more choices. Consumers should commit to a future round; `ElyquantRaffle` does.
 - **Planned, not built:** callbacks for registered consumer contracts with a request fee in $ELYQUANT shared among contributors (stage 2), and a consumer SDK and game integrations (stage 3).
@@ -53,9 +53,11 @@ forge test --match-contract ElyquantForkTest --fork-url https://rpc.elysium.kine
 
 ### What was checked for this snapshot
 
-9 Dec 2026 (UTC), Node.js 25.8.2, forge 1.5.1, after the member-slot fix: `npm run typecheck` exit 0; `npm test` 59 passed, 0 failed (58 unit tests plus the three-daemon local chain run); `next build` 27 routes; `forge test` 62 passed, 0 failed (38 beacon tests including hostile callers, reentrancy, 120 consecutive final rounds, 16 slots freed after a slash-out and after an exit, and fuzzing at 1,024 runs; 16 raffle tests; 6 invariants at 64 runs x 64 calls; the Paris opcode scan; the fork test, which returns early without a fork URL); the fork test on Elysium mainnet 1 passed. Elysium's `eth_estimateGas` accepted both creation codes (1,452,429 and 1,259,012 gas); on a local chain 99901 the receipts were 1,439,408 and 1,247,586 gas. The Playwright run with injected wallets (35 checks) was made on the build before the slot fix and not repeated. Not run: anything on Elysium mainnet itself, because nothing is deployed yet.
+9 Dec 2026 (UTC), Node.js 25.8.2, forge 1.5.1, after the member-slot fix: `npm run typecheck` exit 0; `npm test` 59 passed, 0 failed (58 unit tests plus the three-daemon local chain run); `next build` 27 routes; `forge test` 62 passed, 0 failed (38 beacon tests including hostile callers, reentrancy, 120 consecutive final rounds, 16 slots freed after a slash-out and after an exit, and fuzzing at 1,024 runs; 16 raffle tests; 6 invariants at 64 runs x 64 calls; the Paris opcode scan; the fork test, which returns early without a fork URL); the fork test on Elysium mainnet 1 passed. Elysium's `eth_estimateGas` accepted both creation codes (1,452,429 and 1,259,012 gas); on a local chain 99901 the receipts were 1,439,408 and 1,247,586 gas. The Playwright run with injected wallets (35 checks) was made on the build before the slot fix and not repeated. Not run then: anything on Elysium mainnet itself. After the owner deployed both contracts (9 Dec 2026), `npm run verify-deployment` printed MATCH for both (runtime byte for byte, creation input = this build + the expected constructor arguments; on-chain parameters 1 HYPE, 0.05 HYPE, 600 s, 2), and Sourcify reports a runtime and creation match for both. Deployment receipts: 1,439,834 gas (beacon) and 1,247,940 gas (raffle). No round has run on Elysium yet. After the localhost-only `/deploy` page was removed (same day): `npm run typecheck` exit 0, `npm test` 57 passed, 0 failed, `next build` 26 routes.
 
 ## Look at the site
+
+The live site is https://useelyquant.xyz. To run it yourself:
 
 ```
 npm install
@@ -63,14 +65,16 @@ npm run build
 npm start
 ```
 
-Open http://localhost:4941. With no configuration the site reads the public Elysium RPC; until `src/config/contracts.ts` holds deployed addresses, every live section says "not deployed yet". Optional variables: `ELYSIUM_RPC_URL` / `NEXT_PUBLIC_ELYSIUM_RPC_URL` (an `https://` RPC URL for chain 99901) and `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` (32 hex characters; without it the wallet dialog says WalletConnect is not configured).
+Open http://localhost:4941. With no configuration the site reads the public Elysium RPC and the deployed contracts in `src/config/contracts.ts`. Optional variables: `ELYSIUM_RPC_URL` / `NEXT_PUBLIC_ELYSIUM_RPC_URL` (an `https://` RPC URL for chain 99901) and `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` (32 hex characters; without it the wallet dialog says WalletConnect is not configured).
 
 ## Contracts
 
 | Contract | Address | Explorer |
 |---|---|---|
-| ElyquantBeacon | not deployed yet | — |
-| ElyquantRaffle | not deployed yet | — |
+| ElyquantBeacon | `0xe2099ae2defc30e69f6b07302ad415f9f1f5ad04` | [explorer](https://elysium.kinetiq.xyz/address/0xe2099ae2defc30e69f6b07302ad415f9f1f5ad04) · [Sourcify](https://repo.sourcify.dev/99901/0xe2099ae2defc30e69f6b07302ad415f9f1f5ad04) |
+| ElyquantRaffle | `0x38b42ac72c17a920079f3a9c2a702c07c3479caf` | [explorer](https://elysium.kinetiq.xyz/address/0x38b42ac72c17a920079f3a9c2a702c07c3479caf) · [Sourcify](https://repo.sourcify.dev/99901/0x38b42ac72c17a920079f3a9c2a702c07c3479caf) |
+
+Deployment transactions: beacon `0x7d905ae18351dec731daa5aebda67a6a00d89d45553f9cd9dcddb113040614f4` (block 20,988,470), raffle `0x9a23644a06daa810951d4f404db4eda554e254437b7bc49d92070d0e585f6add` (block 20,988,553).
 
 `ElyquantBeacon` holds contributor stakes and the round state. A contributor joins with a stake (at least 1 HYPE) and a chain tip, and counts from the next round. Each round accepts reveals for 600 seconds; `finalize(round)`, callable by anyone after the window, combines the reveals into `keccak256(abi.encodePacked(uint256 round, then each (address, value) pair sorted by address))` when at least 2 contributors revealed, marks the round failed otherwise, and slashes 0.05 HYPE from every expected contributor that did not reveal. Slashed HYPE is counted in `locked()` and stays in the contract with no function that can move it, so the beacon's balance always equals `totalStake() + locked()` (`/api/proof` reads both at one block as `stakeInvariant`). A contributor exits with `requestExit()`, or is removed when a slash takes its stake below the minimum; in both cases it leaves the member list in the `finalize()` after which it is no longer expected, so its slot (16 at most) is free for a new contributor at once, and it withdraws its remaining stake whenever it likes; nobody else can move its stake.
 
@@ -84,7 +88,7 @@ Neither contract has an owner, admin, pause, fee or upgrade path. Both are compi
 npm run verify-deployment -- --beacon <beacon address> --beacon-tx <creation tx> --raffle <raffle address> --raffle-tx <creation tx>
 ```
 
-The script compares the bytecode on Elysium with the build in this repository (immutables filled with the constructor values in `src/config/params.ts`), checks each creation transaction's input, and prints MATCH or the first difference.
+For this deployment, with the addresses and transactions above, it prints MATCH. The script compares the bytecode on Elysium with the build in this repository (immutables filled with the constructor values in `src/config/params.ts`), checks each creation transaction's input, and prints MATCH or the first difference.
 
 ## Add the network to your wallet
 
@@ -121,7 +125,7 @@ $ELYQUANT is the Elyquant token on Elysium. Contract address: announced on https
 | `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` | WalletConnect in the wallet dialog | 32 hex characters |
 | `KV_REST_API_URL` / `KV_REST_API_TOKEN` | Shared rate-limit store (in-memory without them) | `https://` URL / token string |
 
-3. Contracts: deploy `ElyquantBeacon(minStake, slashAmount, revealWindow, minReveals)` with the values in `src/config/params.ts`, then `ElyquantRaffle(beacon)`. The `/deploy` page does both from a wallet, on localhost only. Put both addresses, the beacon's block and both transaction hashes in `src/config/contracts.ts`, then run `npm run verify-deployment`.
+3. Contracts: deploy `ElyquantBeacon(minStake, slashAmount, revealWindow, minReveals)` with the values in `src/config/params.ts`, then `ElyquantRaffle(beacon)`. Put both addresses, the beacon's block and both transaction hashes in `src/config/contracts.ts`, then run `npm run verify-deployment`.
 4. After the deploy: `/` answers 200 and `/api/chain` returns JSON with `"live": true`.
 
 Contributors run `contributor/run.ts` on their own machine (never on the web host) with two paths in the environment: `ELYQUANT_CONTRIBUTOR_SEED_PATH` (a seed file from `npm run contributor:keygen -- <file>`) and `ELYQUANT_CONTRIBUTOR_GAS_KEY_PATH` (a file holding the account key, `0x` + 64 hex). Both files must be mode 600. `npm run contributor -- --join 2` (keygen prints this: twice the minimum stake), then `npm run contributor`.

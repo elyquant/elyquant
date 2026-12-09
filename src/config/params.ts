@@ -1,6 +1,7 @@
 /*
  * Constructor parameters of ElyquantBeacon on Elysium, fixed at deployment (no function can change them later).
- * The /deploy page, scripts/verify-deployment.mjs and the docs read them from here.
+ * These are the values deployed on 9 Dec 2026 (read back from the chain by verify-deployment); scripts/verify-deployment.mjs,
+ * /api/proof and the docs read them from here.
  *   minStake      1 HYPE      smallest stake join() accepts (filling all 16 slots costs 16 HYPE)
  *   slashAmount   0.05 HYPE   locked for each round an expected contributor does not reveal in (a stake at the minimum
  *                             is removed after one slash; at 2x the minimum it survives 20 missed rounds)

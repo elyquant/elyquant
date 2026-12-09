@@ -1,12 +1,13 @@
 import { BRAND, CHAIN } from "@/config/brand";
 import { PageHead } from "@/components/site/PageHead";
+import { beaconLive, raffleLive } from "@/config/contracts";
 import { pageMeta } from "@/lib/seo";
 
-export const metadata = pageMeta({ path: "/roadmap", title: "Roadmap | Elyquant", description: `What Elyquant runs on ${CHAIN.name} today, what is built but waiting for deployment, and what is planned.` });
+export const metadata = pageMeta({ path: "/roadmap", title: "Roadmap | Elyquant", description: `What Elyquant runs on ${CHAIN.name} today, what is deployed and waiting for its first rounds, and what is planned.` });
 
 const STAGES: { tag: string; cls: string; title: string; items: string[] }[] = [
   {
-    tag: "Built, not deployed yet",
+    tag: beaconLive() && raffleLive() ? "Deployed, first rounds pending" : "Built, not deployed yet",
     cls: "blue",
     title: "Stage 1: the beacon and a real consumer",
     items: [
