@@ -43,3 +43,11 @@ test("keygen writes a 600 file, never overwrites, and its chain links back to th
   assert.equal(keccak256(chain.reveal(2)), chain.reveal(1));
   assert.throws(() => chain.reveal(50), /outside this chain/);
 });
+
+test("keygen's join hint follows the minimum stake (twice it), never a hard-coded amount", async () => {
+  const { joinHint } = await import("./keygen.ts");
+  const { BEACON_PARAMS } = await import("../src/config/params.ts");
+  assert.match(joinHint(), /--join 2 \(minimum stake 1 HYPE\)$/);
+  assert.equal(BEACON_PARAMS.minStake, 10n ** 18n);
+  assert.match(joinHint(5n * 10n ** 17n), /--join 1 \(minimum stake 0\.5 HYPE\)$/);
+});

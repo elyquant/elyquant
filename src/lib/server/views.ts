@@ -74,7 +74,7 @@ export type BeaconSnapshot = {
   params: { minStakeHype: string; slashHype: string; revealWindowS: number; minReveals: number; source: "chain" | "deployment config" };
   currentRound: number | null;
   lastFinalRound: number | null;
-  burnedHype: string | null;
+  lockedHype: string | null;
   totalStakeHype: string | null;
   members: MemberView[];
   rounds: RoundRow[];
@@ -100,7 +100,7 @@ async function loadSnapshot(): Promise<BeaconSnapshot> {
     params: { minStakeHype: formatEther(BEACON_PARAMS.minStake), slashHype: formatEther(BEACON_PARAMS.slashAmount), revealWindowS: BEACON_PARAMS.revealWindow, minReveals: BEACON_PARAMS.minReveals, source: "deployment config" },
     currentRound: null,
     lastFinalRound: null,
-    burnedHype: null,
+    lockedHype: null,
     totalStakeHype: null,
     members: [],
     rounds: [],
@@ -110,10 +110,10 @@ async function loadSnapshot(): Promise<BeaconSnapshot> {
   };
   if (!beaconLive()) return base;
 
-  const [current, lastFinal, burned, totalStake, minStake, slash, window, k, members] = await Promise.all([
+  const [current, lastFinal, locked, totalStake, minStake, slash, window, k, members] = await Promise.all([
     beaconCall<bigint>("currentRound"),
     beaconCall<bigint>("lastFinalRound"),
-    beaconCall<bigint>("burned"),
+    beaconCall<bigint>("locked"),
     beaconCall<bigint>("totalStake"),
     beaconCall<bigint>("minStake"),
     beaconCall<bigint>("slashAmount"),
@@ -123,7 +123,7 @@ async function loadSnapshot(): Promise<BeaconSnapshot> {
   ]);
   base.currentRound = Number(current);
   base.lastFinalRound = Number(lastFinal);
-  base.burnedHype = formatEther(burned);
+  base.lockedHype = formatEther(locked);
   base.totalStakeHype = formatEther(totalStake);
   base.params = { minStakeHype: formatEther(minStake), slashHype: formatEther(slash), revealWindowS: Number(window), minReveals: Number(k), source: "chain" };
 

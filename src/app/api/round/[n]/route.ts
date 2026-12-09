@@ -2,7 +2,7 @@ import { beaconLive } from "@/config/contracts";
 import { allowPublic, tooMany } from "@/lib/guard";
 import { getStore } from "@/lib/server/store";
 import { roundView } from "@/lib/server/views";
-import { bad, fail, ok } from "@/lib/server/respond";
+import { bad, fail, ok, notDeployed } from "@/lib/server/respond";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -13,7 +13,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ n: string }
   if (!(await allowPublic(getStore(), request, "round", 30, 600))) return tooMany();
   const { n } = await ctx.params;
   if (!/^[1-9]\d{0,9}$/.test(n)) return bad("Round must be a positive whole number.");
-  if (!beaconLive()) return bad("ElyquantBeacon is not deployed yet.");
+  if (!beaconLive()) return notDeployed("ElyquantBeacon");
   try {
     const p = await roundView(BigInt(n));
     return ok(p, p.status === "open" ? 5 : 86_400);

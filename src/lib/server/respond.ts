@@ -18,3 +18,7 @@ export function fail(e: unknown, status = 503) {
 }
 
 export const bad = (error: string) => NextResponse.json({ error }, { status: 400, headers: { "cache-control": "no-store" } });
+
+/** Before deployment the data routes answer 503 "not deployed yet" (a service state, not a bad request). */
+export const notDeployed = (contract: "ElyquantBeacon" | "ElyquantRaffle") =>
+  NextResponse.json({ error: `${contract} is not deployed yet.`, status: "not deployed yet" }, { status: 503, headers: { "cache-control": "no-store" } });

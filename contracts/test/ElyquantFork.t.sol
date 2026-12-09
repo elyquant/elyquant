@@ -24,7 +24,7 @@ contract ElyquantForkTest is Test {
         // via-IR may reuse an earlier block.timestamp read, so the test keeps its own clock.
         uint256 t = block.timestamp;
         uint256 g = gasleft();
-        ElyquantBeacon beacon = new ElyquantBeacon(0.05 ether, 0.005 ether, 600, 2);
+        ElyquantBeacon beacon = new ElyquantBeacon(1 ether, 0.05 ether, 600, 2);
         console2.log("deploy ElyquantBeacon gas (in-test)", g - gasleft());
         g = gasleft();
         ElyquantRaffle raffle = new ElyquantRaffle(IElyquantBeacon(address(beacon)));
@@ -33,11 +33,11 @@ contract ElyquantForkTest is Test {
         address[3] memory who = [makeAddr("fork-a"), makeAddr("fork-b"), makeAddr("fork-c")];
         bytes32[][3] memory chains;
         for (uint256 i; i < 3; ++i) {
-            vm.deal(who[i], 1 ether);
+            vm.deal(who[i], 5 ether);
             chains[i] = chainOf(keccak256(abi.encode("fork", i)), 20);
             vm.prank(who[i]);
             g = gasleft();
-            beacon.join{value: 0.05 ether}(chains[i][20]);
+            beacon.join{value: 1 ether}(chains[i][20]);
             if (i == 0) console2.log("join gas", g - gasleft());
         }
         t += 600;
@@ -68,7 +68,7 @@ contract ElyquantForkTest is Test {
         g = gasleft();
         beacon.finalize(3);
         console2.log("finalize gas (2 of 3, one slash)", g - gasleft());
-        assertEq(beacon.burned(), 0.005 ether);
+        assertEq(beacon.locked(), 0.05 ether);
 
         // Raffle on round 5.
         address[] memory e = new address[](50);
@@ -94,6 +94,6 @@ contract ElyquantForkTest is Test {
         console2.log("draw gas (50 entrants, 3 winners)", g - gasleft());
         assertEq(raffle.raffleInfo(id).state, 2);
         assertEq(address(raffle).balance, 0);
-        assertEq(address(beacon).balance, beacon.totalStake() + beacon.burned());
+        assertEq(address(beacon).balance, beacon.totalStake() + beacon.locked());
     }
 }

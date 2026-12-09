@@ -5,6 +5,7 @@ import { PageHead } from "@/components/site/PageHead";
 import { ContributorConsole, MembersTable, TeamStatus } from "@/components/beacon/ContributorConsole";
 import { beaconSnapshot } from "@/lib/server/views";
 import { pageMeta } from "@/lib/seo";
+import { TEAM_TRUST_LINE } from "@/config/trust";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,9 @@ export default async function ContributorsPage() {
     <div className="frame">
       <PageHead kicker="Contributors" title="Who reveals." soft="Anyone can join with a stake and a chain tip.">
         Up to 16 contributors. Each one stakes at least {formatEther(BEACON_PARAMS.minStake)} HYPE, counts from the round after it joins, and loses {formatEther(BEACON_PARAMS.slashAmount)} HYPE every round it is expected and stays silent. There is no admin who can add, remove or pause anyone.
+        <br />
+        <br />
+        <b data-testid="team-trust">{TEAM_TRUST_LINE}</b>
       </PageHead>
       <section className="sec tight">
         <div className="wrap" style={{ display: "grid", gap: 20 }}>

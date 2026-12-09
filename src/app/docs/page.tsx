@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { QUANT_LINE, TEAM_TRUST_LINE } from "@/config/trust";
 import { formatEther } from "viem";
 import { CHAIN, explorerAddress } from "@/config/brand";
 import { CONTRACTS, beaconLive, raffleLive } from "@/config/contracts";
@@ -18,7 +19,7 @@ const POWERS: [string, string, string][] = [
   ["reveal(round, value)", "a contributor expected in the open round", "Accepted only inside the window and only if keccak256(value) equals its stored value; the value becomes the new stored value."],
   ["finalize(round)", "anyone, after the window", "Combines the reveals, slashes every expected contributor without a reveal, marks the round final (≥ k reveals) or failed, opens the next round."],
   ["requestExit()", "a contributor", "Stops being expected from the next round on. Still expected (and slashable) in the open round."],
-  ["withdraw(to)", "a contributor whose exit took effect", "Sends its remaining stake to `to` and removes it. Nobody else can move a stake."],
+  ["withdraw(to)", "a contributor whose exit took effect", "Sends its remaining stake to `to` and deletes its record (it already left the member list when its exit took effect). Nobody else can move a stake."],
   ["create(entrants, winners, target, title)", "anyone, with the prize in HYPE", "Escrows the prize, stores the hash of the entrant list. Target must be a round that has not opened."],
   ["draw(id, round, entrants)", "anyone", "Only with the first final round at or after the target (within 64 rounds) and the exact entrant list. Pays the winners."],
   ["refund(id)", "the raffle's creator", `Only ${RAFFLE_LIMITS.refundDelayDays} days after creation, and only when no usable round exists (target not opened, or ${RAFFLE_LIMITS.maxSkip} failed rounds).`],
@@ -56,7 +57,7 @@ export default function DocsPage() {
         ) : (
           "(not deployed yet)"
         )}
-        . Solidity 0.8.28 compiled for the Paris EVM, which is what {CHAIN.name} runs.
+        . Solidity 0.8.28 compiled for the Paris EVM, which is what {CHAIN.name} runs. {QUANT_LINE}
       </PageHead>
 
       <section className="sec tight">
@@ -85,7 +86,7 @@ export default function DocsPage() {
           <div className="card">
             <h3>3. Slashing</h3>
             <p>
-              In finalize(), every expected contributor without a reveal loses {formatEther(BEACON_PARAMS.slashAmount)} HYPE (or what is left of its stake). Slashed HYPE is counted in burned() and stays in the contract with no function that can move it: paying it to the finalizer would reward someone for others failing. A contributor whose stake falls below {formatEther(BEACON_PARAMS.minStake)} HYPE is removed from the next round on and can withdraw the rest.
+              In finalize(), every expected contributor without a reveal loses {formatEther(BEACON_PARAMS.slashAmount)} HYPE (or what is left of its stake). Slashed HYPE is counted in locked() and stays in the contract with no function that can move it: paying it to the finalizer would reward someone for others failing. A contributor whose stake falls below {formatEther(BEACON_PARAMS.minStake)} HYPE is removed from the next round on and can withdraw the rest. A contributor leaves the member list in the finalize() after which it is no longer expected (a requested exit, or a stake below the minimum), so its slot is free for a new contributor at once; its remaining stake stays withdrawable.
             </p>
           </div>
           <div className="card" id="bias">
@@ -95,6 +96,9 @@ export default function DocsPage() {
             </p>
             <p>
               What this means for consumers: commit to a future round before anyone can know its number, read the first final round at or after it (ElyquantRaffle does this), and do not use one round alone where a single bit of bias would matter. The number is public once the round is final; it is never a secret.
+            </p>
+            <p data-testid="team-trust">
+              <b>{TEAM_TRUST_LINE}</b>
             </p>
           </div>
           <div className="card">
@@ -183,7 +187,8 @@ export default function DocsPage() {
             <div className="card">
               <h3>Invariants (fuzzed)</h3>
               <ul className="muted" style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 6, fontSize: 15 }}>
-                <li>Beacon balance = sum of stakes + burned.</li>
+                <li>Beacon balance = sum of stakes + locked (read live on /api/proof as stakeInvariant).</li>
+                <li>A slot is held only while its contributor can still be expected; whoever left the list can still withdraw.</li>
                 <li>Raffle balance = escrowed prizes + owed payments.</li>
                 <li>No reveal is ever accepted whose hash is not the stored value.</li>
                 <li>The member list stays sorted, unique and at most 16 long.</li>

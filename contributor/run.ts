@@ -9,7 +9,7 @@
  *   npm run contributor                       loop until stopped (Ctrl-C)
  *   npm run contributor -- --once             one pass, then exit (for cron)
  *   npm run contributor -- --status           print what the chain says about this contributor and exit
- *   npm run contributor -- --join 0.05        join with the chain tip and a 0.05 HYPE stake
+ *   npm run contributor -- --join <HYPE>      join with the chain tip and that stake (at least minStake; keygen prints 2x)
  *   npm run contributor -- --exit             request exit (still expected in the open round)
  *   npm run contributor -- --withdraw         withdraw the remaining stake once the exit took effect
  *   add --no-send to any write to print the call without broadcasting it.

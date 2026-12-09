@@ -128,9 +128,9 @@ export default async function EvidencePage() {
             </table>
           </div>
           <div className="card soft">
-            <h3>Running cost estimate (from test gas)</h3>
+            <h3>Running cost estimate (from full transaction gas)</h3>
             <p>
-              One round with {RUNNING_COST.contributors} contributors = {RUNNING_COST.contributors} reveals + 1 finalize ≈ {RUNNING_COST.gasPerRound.toLocaleString("en-US")} gas. At a {RUNNING_COST.baseFeeGwei} gwei base fee (what {CHAIN.name} showed on 9 Dec 2026) that is {perRoundHype.toFixed(6)} HYPE per round; at most {RUNNING_COST.roundsPerDay} rounds a day is about {(perRoundHype * RUNNING_COST.roundsPerDay).toFixed(4)} HYPE a day, {(perRoundHype * RUNNING_COST.roundsPerDay * 30).toFixed(2)} HYPE per 30 days for all three together. The base fee changes; the real figure replaces this one above once rounds run.
+              One round with {RUNNING_COST.contributors} contributors = {RUNNING_COST.contributors} reveal transactions ({RUNNING_COST.revealTxGas.toLocaleString("en-US")} gas each, including the 21,000 intrinsic gas and the calldata) + 1 finalize ({RUNNING_COST.finalizeTxGas.toLocaleString("en-US")} gas) ≈ {RUNNING_COST.gasPerRound.toLocaleString("en-US")} gas, from receipts on a local chain 99901. This is an estimate. At a {RUNNING_COST.baseFeeGwei} gwei base fee (what {CHAIN.name} showed on 9 Dec 2026) that is {perRoundHype.toFixed(6)} HYPE per round; at most {RUNNING_COST.roundsPerDay} rounds a day is about {(perRoundHype * RUNNING_COST.roundsPerDay).toFixed(4)} HYPE a day, {(perRoundHype * RUNNING_COST.roundsPerDay * 30).toFixed(2)} HYPE per 30 days for all three together. The base fee changes; the real figure replaces this one above once rounds run.
             </p>
           </div>
         </div>

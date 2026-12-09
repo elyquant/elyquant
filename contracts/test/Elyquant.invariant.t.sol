@@ -132,9 +132,26 @@ contract ElyquantHandler is Test {
         }
     }
 
+    /// Stakes of every actor with a record, listed or already out of the member list and not withdrawn yet.
     function stakeSum() external view returns (uint256 sum) {
+        for (uint256 i; i < actors.length; ++i) sum += beacon.contributorInfo(actors[i]).stake;
+    }
+
+    /// Every listed member has a record and can still be expected; every record that left the list can withdraw.
+    function listMatchesRecords() external view returns (bool) {
         address[] memory m = beacon.members();
-        for (uint256 i; i < m.length; ++i) sum += beacon.contributorInfo(m[i]).stake;
+        uint64 cur = beacon.currentRound();
+        for (uint256 i; i < m.length; ++i) {
+            ElyquantBeacon.Contributor memory c = beacon.contributorInfo(m[i]);
+            if (!c.member || (c.exitRound != 0 && c.exitRound <= cur)) return false;
+        }
+        for (uint256 i; i < actors.length; ++i) {
+            ElyquantBeacon.Contributor memory c = beacon.contributorInfo(actors[i]);
+            bool listed;
+            for (uint256 j; j < m.length; ++j) if (m[j] == actors[i]) listed = true;
+            if (c.member && !listed && (c.exitRound == 0 || c.exitRound > cur)) return false;
+        }
+        return true;
     }
 }
 
@@ -145,21 +162,26 @@ contract ElyquantInvariantTest is Test {
 
     function setUp() public {
         vm.warp(1_800_000_000);
-        beacon = new ElyquantBeacon(0.05 ether, 0.005 ether, 600, 2);
+        beacon = new ElyquantBeacon(1 ether, 0.05 ether, 600, 2);
         raffle = new ElyquantRaffle(IElyquantBeacon(address(beacon)));
         h = new ElyquantHandler(beacon, raffle);
         targetContract(address(h));
     }
 
-    /// Every wei in the beacon is a member's stake or burned by a slash.
-    function invariant_beaconBalanceIsStakesPlusBurned() public view {
-        assertEq(address(beacon).balance, beacon.totalStake() + beacon.burned());
+    /// Every wei in the beacon is a member's stake or locked by a slash.
+    function invariant_beaconBalanceIsStakesPlusLocked() public view {
+        assertEq(address(beacon).balance, beacon.totalStake() + beacon.locked());
         assertEq(beacon.totalStake(), h.stakeSum());
     }
 
     /// Every wei in the raffle is an undrawn prize or a share owed to a winner.
     function invariant_raffleBalanceIsEscrowPlusOwed() public view {
         assertEq(address(raffle).balance, raffle.totalEscrow() + raffle.totalOwed());
+    }
+
+    /// A slot is held only while the contributor can still be expected; whoever left the list can withdraw its stake.
+    function invariant_memberListMatchesRecords() public view {
+        assertTrue(h.listMatchesRecords());
     }
 
     function invariant_noWrongPreimageAccepted() public view {

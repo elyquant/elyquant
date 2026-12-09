@@ -2,7 +2,7 @@ import { raffleLive } from "@/config/contracts";
 import { allowPublic, tooMany } from "@/lib/guard";
 import { getStore } from "@/lib/server/store";
 import { raffleView } from "@/lib/server/views";
-import { bad, fail, ok } from "@/lib/server/respond";
+import { bad, fail, ok, notDeployed } from "@/lib/server/respond";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -12,7 +12,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ id: string 
   if (!(await allowPublic(getStore(), request, "raffle", 30, 600))) return tooMany();
   const { id } = await ctx.params;
   if (!/^[1-9]\d{0,9}$/.test(id)) return bad("Raffle id must be a positive whole number.");
-  if (!raffleLive()) return bad("ElyquantRaffle is not deployed yet.");
+  if (!raffleLive()) return notDeployed("ElyquantRaffle");
   try {
     const p = await raffleView(BigInt(id));
     return ok(p, p.info.state === 1 ? 5 : 3_600);

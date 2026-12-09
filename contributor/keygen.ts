@@ -9,8 +9,9 @@
  */
 import { randomBytes } from "node:crypto";
 import { closeSync, openSync, writeSync } from "node:fs";
-import { toHex } from "viem";
+import { formatEther, toHex } from "viem";
 import { HashChain } from "../src/lib/beacon.ts";
+import { BEACON_PARAMS, suggestedJoinStake } from "../src/config/params.ts";
 
 export function writeSeedFile(path: string, length = 100_000) {
   if (!path) throw new Error("usage: npm run contributor:keygen -- <new seed file> [chain length]");
@@ -27,8 +28,13 @@ export function writeSeedFile(path: string, length = 100_000) {
   return { tip: chain.tip, length };
 }
 
+/** The join command to print, from the deployed minimum stake (twice the minimum, see params.ts). */
+export function joinHint(minStake: bigint = BEACON_PARAMS.minStake) {
+  return `join with: npm run contributor -- --join ${formatEther(suggestedJoinStake(minStake))} (minimum stake ${formatEther(minStake)} HYPE)`;
+}
+
 if (process.argv[1]?.endsWith("keygen.ts")) {
   const [path, len] = process.argv.slice(2);
   const out = writeSeedFile(path, len ? Number(len) : undefined);
-  console.log(JSON.stringify({ written: path, chainLength: out.length, tip: out.tip, next: "join with: npm run contributor -- --join 0.05" }));
+  console.log(JSON.stringify({ written: path, chainLength: out.length, tip: out.tip, next: joinHint() }));
 }

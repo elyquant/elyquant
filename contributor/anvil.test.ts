@@ -122,7 +122,7 @@ test("three daemons run real rounds, a stopped one is slashed, a raffle draws, a
     assert.equal(p7.status, "failed");
     assert.equal(p7.ok, true, JSON.stringify(p7.checks.filter((c) => !c.ok)));
     assert.equal(p7.recomputed, null);
-    assert.equal(await pub.readContract({ address: beacon, abi: BEACON_ABI, functionName: "burned" }), parseEther("0.005") * 2n);
+    assert.equal(await pub.readContract({ address: beacon, abi: BEACON_ABI, functionName: "locked" }), parseEther("0.005") * 2n);
 
     // A tampered event value is caught: change one reveal in the recompute and the output no longer matches.
     const { roundOutput } = await import("../src/lib/beacon.ts");

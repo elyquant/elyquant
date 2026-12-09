@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BRAND, CHAIN } from "@/config/brand";
 import { BEACON_PARAMS, RAFFLE_LIMITS } from "@/config/params";
 import { formatEther } from "viem";
+import { QUANT_LINE, TEAM_TRUST_LINE } from "@/config/trust";
 import { JsonLd } from "@/components/JsonLd";
 import { LiveRound, LiveStats } from "@/components/beacon/LiveRound";
 import { RoundTabs } from "@/components/beacon/RoundTabs";
@@ -31,7 +32,7 @@ const FAQ = [
   },
   {
     q: "Who runs the contributors?",
-    a: "Anyone who stakes. The team plans to run three contributors with separate keys; joining is open to anyone with the stake and the contributor daemon in the repository. There is no admin who can add, remove or pause contributors.",
+    a: `Anyone who stakes. The team plans to run three contributors with separate keys; joining is open to anyone with the stake and the contributor daemon in the repository. There is no admin who can add, remove or pause contributors. ${TEAM_TRUST_LINE}`,
   },
   {
     q: "What happens when a round fails?",
@@ -56,6 +57,9 @@ export default async function Home() {
               </h1>
               <p className="lead">
                 Contributors stake HYPE, commit the tip of a hash chain and reveal one value per round. ElyquantBeacon checks every value, combines them into the round&apos;s number and slashes anyone who stays silent. Any round can be recomputed in your browser from the chain&apos;s own events.
+              </p>
+              <p className="hint" style={{ marginTop: 12 }} data-testid="quant-line">
+                {QUANT_LINE}
               </p>
               <div className="row" style={{ marginTop: 28 }}>
                 <Link href="/rounds" className="btn btn-solid" data-testid="cta-rounds">
@@ -149,6 +153,9 @@ export default async function Home() {
                 </p>
                 <p>
                   So one contributor gets at most a choice between two outputs per round, paid for with {formatEther(BEACON_PARAMS.slashAmount)} HYPE each time, and a round that falls below k reveals fails instead of producing a number. Several colluding contributors get more choices. Nothing here makes the number unpredictable to someone who controls enough contributors.
+                </p>
+                <p data-testid="team-trust">
+                  <b>{TEAM_TRUST_LINE}</b>
                 </p>
               </div>
               <div className="card" data-reveal="" style={{ "--delay": "80ms" } as React.CSSProperties}>

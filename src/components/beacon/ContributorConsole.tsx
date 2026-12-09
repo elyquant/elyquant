@@ -44,6 +44,7 @@ export function MembersTable({ initial }: { initial: BeaconSnapshot | null }) {
         <thead>
           <tr>
             <th style={{ width: 170 }}>Contributor</th>
+            <th style={{ width: 130 }}>Run by</th>
             <th style={{ width: 120 }}>Stake</th>
             <th style={{ width: 100 }}>Reveals</th>
             <th style={{ width: 90 }}>Missed</th>
@@ -57,7 +58,17 @@ export function MembersTable({ initial }: { initial: BeaconSnapshot | null }) {
                 <a href={explorerAddress(m.address)} target="_blank" rel="noreferrer">
                   {shortAddress(m.address)}
                 </a>
-                {m.label ? <div className="hint">{m.label}</div> : null}
+              </td>
+              <td data-testid="run-by">
+                {m.label ? (
+                  <span className="tag warn" title="One of the team's own addresses (src/config/team.ts)">
+                    team · {m.label}
+                  </span>
+                ) : (
+                  <span className="tag good" title="Not one of the team's listed addresses">
+                    independent
+                  </span>
+                )}
               </td>
               <td className="mono">{m.stakeHype} HYPE</td>
               <td className="mono">{m.reveals}</td>
@@ -88,7 +99,7 @@ export function TeamStatus({ initial }: { initial: BeaconSnapshot | null }) {
   return (
     <div className="note">
       <p>
-        Team contributors listed: {TEAM_CONTRIBUTORS.length}. Joined on chain: {snap?.team.joined ?? "…"}. Their addresses are marked in the table above; anyone else can join on the same terms.
+        Team contributors listed: {TEAM_CONTRIBUTORS.length}. Joined on chain: {snap?.team.joined ?? "…"}. Independent contributors (any address not on the team list): {snap ? snap.members.length - snap.team.joined : "…"}. The &quot;Run by&quot; column above marks each one; anyone else can join on the same terms.
       </p>
     </div>
   );

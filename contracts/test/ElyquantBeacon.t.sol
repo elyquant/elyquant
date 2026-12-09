@@ -66,18 +66,18 @@ contract ElyquantBeaconTest is ElyquantBase {
         emit ElyquantBeacon.Joined(c, tipOf(c), MIN_STAKE, 2);
         joinAs(c, MIN_STAKE);
         joinAs(a, MIN_STAKE);
-        joinAs(b, 0.2 ether);
+        joinAs(b, 2 ether);
         address[] memory m = beacon.members();
         assertEq(m.length, 3);
         for (uint256 i = 1; i < m.length; ++i) assertLt(uint160(m[i - 1]), uint160(m[i]));
         ElyquantBeacon.Contributor memory info = beacon.contributorInfo(b);
-        assertEq(info.stake, 0.2 ether);
+        assertEq(info.stake, 2 ether);
         assertEq(info.activeFrom, 2);
         assertEq(info.lastValue, tipOf(b));
         assertFalse(beacon.isExpected(a, 1));
         assertTrue(beacon.isExpected(a, 2));
-        assertEq(beacon.totalStake(), 0.3 ether);
-        assertEq(address(beacon).balance, 0.3 ether);
+        assertEq(beacon.totalStake(), 4 ether);
+        assertEq(address(beacon).balance, 4 ether);
     }
 
     function test_joinRejects() public {
@@ -103,6 +103,85 @@ contract ElyquantBeaconTest is ElyquantBase {
         vm.prank(late);
         vm.expectRevert(ElyquantBeacon.Full.selector);
         beacon.join{value: MIN_STAKE}(tipOf(late));
+    }
+
+    /// The squatting case: 16 contributors at the minimum fill every slot and stop revealing. One slash takes each below
+    /// the minimum, the finalize that does it frees all 16 slots, an honest contributor joins, and every slashed stake
+    /// can still be withdrawn.
+    function test_slashedOutContributorsFreeTheirSlots() public {
+        address[] memory s = new address[](16);
+        for (uint256 i; i < 16; ++i) {
+            s[i] = makeContributor(string(abi.encodePacked("sybil", vm.toString(i))));
+            joinAs(s[i], MIN_STAKE);
+        }
+        address honest = makeContributor("honest");
+        vm.prank(honest);
+        vm.expectRevert(ElyquantBeacon.Full.selector);
+        beacon.join{value: MIN_STAKE}(tipOf(honest));
+        closeAndFinalize(); // round 1: nobody expected yet
+        closeAndFinalize(); // round 2: all 16 silent, each slashed below the minimum
+        assertEq(beacon.members().length, 0);
+        assertEq(beacon.locked(), 16 * SLASH);
+        joinAs(honest, MIN_STAKE);
+        assertEq(beacon.members().length, 1);
+        for (uint256 i; i < 16; ++i) {
+            assertFalse(beacon.isExpected(s[i], beacon.currentRound()));
+            uint256 before = s[i].balance;
+            vm.prank(s[i]);
+            beacon.withdraw(payable(s[i]));
+            assertEq(s[i].balance - before, MIN_STAKE - SLASH);
+        }
+        assertEq(address(beacon).balance, MIN_STAKE + 16 * SLASH);
+        assertEq(address(beacon).balance, beacon.totalStake() + beacon.locked());
+    }
+
+    /// A requested exit frees the slot in the finalize that closes the contributor's last round, before any withdraw.
+    function test_exitFreesTheSlotBeforeWithdraw() public {
+        address[] memory s = new address[](16);
+        for (uint256 i; i < 16; ++i) {
+            s[i] = makeContributor(string(abi.encodePacked("full", vm.toString(i))));
+            joinAs(s[i], MIN_STAKE);
+        }
+        vm.prank(s[3]);
+        beacon.requestExit();
+        address late = makeContributor("late");
+        vm.prank(late);
+        vm.expectRevert(ElyquantBeacon.Full.selector);
+        beacon.join{value: MIN_STAKE}(tipOf(late));
+        closeAndFinalize(); // round 1 closes: s[3] is not expected from round 2, so it leaves the list now
+        assertEq(beacon.members().length, 15);
+        assertTrue(beacon.contributorInfo(s[3]).member);
+        joinAs(late, MIN_STAKE);
+        address[] memory m = beacon.members();
+        assertEq(m.length, 16);
+        for (uint256 i = 1; i < m.length; ++i) assertLt(uint160(m[i - 1]), uint160(m[i]));
+        // The exited stake is untouched and withdrawable; the exited address cannot rejoin until it withdraws.
+        vm.prank(s[3]);
+        vm.expectRevert(ElyquantBeacon.AlreadyMember.selector);
+        beacon.join{value: MIN_STAKE}(tipOf(s[3]));
+        uint256 before = s[3].balance;
+        vm.prank(s[3]);
+        beacon.withdraw(payable(s[3]));
+        assertEq(s[3].balance - before, MIN_STAKE);
+        assertFalse(beacon.contributorInfo(s[3]).member);
+        assertEq(beacon.members().length, 16);
+        assertEq(address(beacon).balance, beacon.totalStake() + beacon.locked());
+    }
+
+    /// A contributor kept above the minimum by its stake stays listed after a slash; a member that has not reached its
+    /// first round yet is kept too.
+    function test_slashAboveMinimumKeepsTheSlot() public {
+        (address a, address b, address c) = threeReady();
+        vm.prank(c);
+        beacon.topUp{value: 1 ether}();
+        address d = makeContributor("dave");
+        joinAs(d, MIN_STAKE);
+        revealAs(a);
+        revealAs(b);
+        closeAndFinalize(); // c silent: slashed but still at 1.95 HYPE
+        assertEq(beacon.members().length, 4);
+        assertTrue(beacon.isExpected(c, beacon.currentRound()));
+        assertTrue(beacon.isExpected(d, beacon.currentRound()));
     }
 
     function test_revealChecksTheHashChain() public {
@@ -264,7 +343,7 @@ contract ElyquantBeaconTest is ElyquantBase {
         beacon.getRandom(99);
     }
 
-    function test_withholdingIsSlashedAndBurned() public {
+    function test_withholdingIsSlashedAndLocked() public {
         (address a, address b, address c) = threeReady();
         revealAs(a);
         revealAs(b);
@@ -276,16 +355,16 @@ contract ElyquantBeaconTest is ElyquantBase {
         ElyquantBeacon.Contributor memory info = beacon.contributorInfo(c);
         assertEq(info.stake, MIN_STAKE - SLASH);
         assertEq(info.missed, 1);
-        assertEq(beacon.burned(), SLASH);
+        assertEq(beacon.locked(), SLASH);
         assertEq(beacon.totalStake(), 3 * MIN_STAKE - SLASH);
-        assertEq(address(beacon).balance, beacon.totalStake() + beacon.burned());
+        assertEq(address(beacon).balance, beacon.totalStake() + beacon.locked());
         // Still final: two reveals meet k = 2.
         assertEq(beacon.roundInfo(r).status, 1);
     }
 
     function test_lowStakeContributorIsRemovedAfterSlash() public {
         (address a, address b, address c) = threeReady();
-        // c withholds round 2: stake 0.045 < 0.05 → no longer expected from round 3.
+        // c withholds round 2: stake 0.95 < 1 → no longer expected from round 3.
         revealAs(a);
         revealAs(b);
         vm.expectEmit(true, false, false, true);
@@ -328,7 +407,7 @@ contract ElyquantBeaconTest is ElyquantBase {
         assertEq(c.balance - before, MIN_STAKE);
         assertEq(beacon.members().length, 2);
         assertFalse(beacon.contributorInfo(c).member);
-        assertEq(address(beacon).balance, beacon.totalStake() + beacon.burned());
+        assertEq(address(beacon).balance, beacon.totalStake() + beacon.locked());
         // Can join again later with a fresh chain.
         delete holders[c].chain;
         bytes32[] memory fresh = hashChain(keccak256("fresh"), 50);
@@ -347,7 +426,7 @@ contract ElyquantBeaconTest is ElyquantBase {
         beacon.requestExit();
         closeAndFinalize();
         assertEq(beacon.contributorInfo(c).missed, 1);
-        assertEq(beacon.burned(), SLASH);
+        assertEq(beacon.locked(), SLASH);
     }
 
     function test_requestExitTwiceAndStrangers() public {
@@ -374,7 +453,7 @@ contract ElyquantBeaconTest is ElyquantBase {
         vm.prank(a);
         beacon.topUp{value: 0.1 ether}();
         assertEq(beacon.contributorInfo(a).stake, MIN_STAKE + 0.1 ether);
-        assertEq(address(beacon).balance, beacon.totalStake() + beacon.burned());
+        assertEq(address(beacon).balance, beacon.totalStake() + beacon.locked());
     }
 
     function test_withdrawReentrancyBlocked() public {
@@ -424,7 +503,7 @@ contract ElyquantBeaconTest is ElyquantBase {
         assertTrue(ifReveal != ifWithhold);
         closeAndFinalize(); // c withholds
         assertEq(beacon.getRandom(2), ifWithhold);
-        assertEq(beacon.burned(), SLASH);
+        assertEq(beacon.locked(), SLASH);
     }
 
     function test_hundredConsecutiveFinalRounds() public {
@@ -438,7 +517,7 @@ contract ElyquantBeaconTest is ElyquantBase {
         }
         assertEq(beacon.lastFinalRound(), 121);
         assertEq(beacon.contributorInfo(a).reveals, 120);
-        assertEq(beacon.burned(), 0);
+        assertEq(beacon.locked(), 0);
     }
 
     function test_idleRoundWithNobodyExpectedFails() public {
@@ -488,16 +567,16 @@ contract ElyquantBeaconTest is ElyquantBase {
         }
         ElyquantBeacon.Contributor memory info = beacon.contributorInfo(c);
         uint256 start = MIN_STAKE + add;
-        uint256 expectBurn;
+        uint256 expectLocked;
         uint256 left = start;
         for (uint256 i; i < m && left >= MIN_STAKE; ++i) {
             uint256 s = left < SLASH ? left : SLASH;
             left -= s;
-            expectBurn += s;
+            expectLocked += s;
         }
         assertEq(info.stake, left);
-        assertEq(beacon.burned(), expectBurn);
-        assertEq(address(beacon).balance, beacon.totalStake() + beacon.burned());
+        assertEq(beacon.locked(), expectLocked);
+        assertEq(address(beacon).balance, beacon.totalStake() + beacon.locked());
     }
 
     function testFuzz_lateRevealAlwaysRefused(uint32 delay) public {

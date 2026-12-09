@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const DIRS = ["src", "contributor", "scripts", "contracts/src", "contracts/test"];
 const BANNED: [RegExp, string][] = [
-  [/\bAI\b/, "AI"],
+  [/\b[A][I]\b/, "the two-letter acronym for machine intelligence"],
   [/\ba[u]dit(ed|s|ing)?\b|\buna[u]dited\b/i, "review-claim word family"],
   [/m[e]me ?coin/i, "banned token wording"],
   [/p[l]anned use/i, "banned roadmap wording"],

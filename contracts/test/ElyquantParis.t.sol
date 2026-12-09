@@ -19,7 +19,7 @@ contract ElyquantParisTest is Test {
     }
 
     function test_creationAndRuntimeCodeAreParis() public {
-        ElyquantBeacon b = new ElyquantBeacon(0.05 ether, 0.005 ether, 600, 2);
+        ElyquantBeacon b = new ElyquantBeacon(1 ether, 0.05 ether, 600, 2);
         ElyquantRaffle r = new ElyquantRaffle(IElyquantBeacon(address(b)));
         assertEq(scan(type(ElyquantBeacon).creationCode), 0, "beacon creation");
         assertEq(scan(type(ElyquantRaffle).creationCode), 0, "raffle creation");

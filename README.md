@@ -4,12 +4,15 @@ Elyquant is a public random-number beacon on Elysium, built only from keccak256 
 
 A public random number every round on Elysium, built from hash chains instead of elliptic curves. Anyone can check every value.
 
+The "quant" in Elyquant stands for post-quantum: the beacon uses only keccak256 hash chains, no elliptic curves. Nothing here trades.
+
 ## Read this before anything else
 
 This repository is the working code behind https://useelyquant.xyz.
 
 - **Built and tested, not deployed yet.** `ElyquantBeacon` and `ElyquantRaffle` are not on Elysium yet. Until they are, every page that reads them says "not deployed yet" and shows no rounds, numbers or raffles.
 - **What the site does once they are:** live rounds (open, final with the number, or failed), one page per round with every reveal and its transaction, a "Recompute in the browser" button that re-derives the round from chain events with no wallet, contributor stakes and slashes, raffles with winners recomputed in the browser, and measured gas from real receipts.
+- **Who could know a number in advance:** while every contributor is run by the team, the team could know each round's number in advance: a contributor's future values are fixed by the hash chain it committed at join. Independent contributors remove that; `/contributors` labels each one as team or independent.
 - **The known limit, stated plainly:** the last contributor to reveal in a round can compute the number with and without its value and withhold if it prefers the second. That is a choice between two outputs, it costs a slash every time, and colluding contributors get more choices. Consumers should commit to a future round; `ElyquantRaffle` does.
 - **Planned, not built:** callbacks for registered consumer contracts with a request fee in $ELYQUANT shared among contributors (stage 2), and a consumer SDK and game integrations (stage 3).
 - **What nothing here claims:** no claim that any number is unpredictable to someone who controls enough contributors, no claim that funds cannot be lost, no promised value for $ELYQUANT. "Designed to resist attacks from large quantum computers" refers only to known attacks on keccak256 (Grover's algorithm roughly halves its bit security, leaving about 128 bits); it is not a proof.
@@ -50,7 +53,7 @@ forge test --match-contract ElyquantForkTest --fork-url https://rpc.elysium.kine
 
 ### What was checked for this snapshot
 
-9 Dec 2026 (UTC), Node.js 25.8.2, forge 1.5.1: `npm run typecheck` exit 0; `npm test` 55 passed, 0 failed (54 unit tests plus the three-daemon local chain run); `next build` 27 routes; `forge test` 58 passed, 0 failed (35 beacon tests including hostile callers, reentrancy, 120 consecutive final rounds and fuzzing at 1,024 runs; 16 raffle tests; 5 invariants at 64 runs x 64 calls; the Paris opcode scan; the fork test, which returns early without a fork URL); the fork test on Elysium mainnet 1 passed; a Playwright run against a local build on anvil with injected wallets 35 checks passed. Elysium's `eth_estimateGas` accepted both creation codes (1,463,744 and 1,259,012 gas). Not run: anything on Elysium mainnet itself, because nothing is deployed yet.
+9 Dec 2026 (UTC), Node.js 25.8.2, forge 1.5.1, after the member-slot fix: `npm run typecheck` exit 0; `npm test` 59 passed, 0 failed (58 unit tests plus the three-daemon local chain run); `next build` 27 routes; `forge test` 62 passed, 0 failed (38 beacon tests including hostile callers, reentrancy, 120 consecutive final rounds, 16 slots freed after a slash-out and after an exit, and fuzzing at 1,024 runs; 16 raffle tests; 6 invariants at 64 runs x 64 calls; the Paris opcode scan; the fork test, which returns early without a fork URL); the fork test on Elysium mainnet 1 passed. Elysium's `eth_estimateGas` accepted both creation codes (1,452,429 and 1,259,012 gas); on a local chain 99901 the receipts were 1,439,408 and 1,247,586 gas. The Playwright run with injected wallets (35 checks) was made on the build before the slot fix and not repeated. Not run: anything on Elysium mainnet itself, because nothing is deployed yet.
 
 ## Look at the site
 
@@ -69,7 +72,7 @@ Open http://localhost:4941. With no configuration the site reads the public Elys
 | ElyquantBeacon | not deployed yet | — |
 | ElyquantRaffle | not deployed yet | — |
 
-`ElyquantBeacon` holds contributor stakes and the round state. A contributor joins with a stake (at least 0.05 HYPE) and a chain tip, and counts from the next round. Each round accepts reveals for 600 seconds; `finalize(round)`, callable by anyone after the window, combines the reveals into `keccak256(abi.encodePacked(uint256 round, then each (address, value) pair sorted by address))` when at least 2 contributors revealed, marks the round failed otherwise, and slashes 0.005 HYPE from every expected contributor that did not reveal. Slashed HYPE stays in the contract with no function that can move it. A contributor exits with `requestExit()` and withdraws after the exit takes effect; nobody else can move its stake.
+`ElyquantBeacon` holds contributor stakes and the round state. A contributor joins with a stake (at least 1 HYPE) and a chain tip, and counts from the next round. Each round accepts reveals for 600 seconds; `finalize(round)`, callable by anyone after the window, combines the reveals into `keccak256(abi.encodePacked(uint256 round, then each (address, value) pair sorted by address))` when at least 2 contributors revealed, marks the round failed otherwise, and slashes 0.05 HYPE from every expected contributor that did not reveal. Slashed HYPE is counted in `locked()` and stays in the contract with no function that can move it, so the beacon's balance always equals `totalStake() + locked()` (`/api/proof` reads both at one block as `stakeInvariant`). A contributor exits with `requestExit()`, or is removed when a slash takes its stake below the minimum; in both cases it leaves the member list in the `finalize()` after which it is no longer expected, so its slot (16 at most) is free for a new contributor at once, and it withdraws its remaining stake whenever it likes; nobody else can move its stake.
 
 `ElyquantRaffle` escrows a HYPE prize with an entrant list (up to 2,000) and a target round that has not opened. Anyone can draw with the first final round at or after the target; open and failed rounds are refused, and so is a later round when an earlier one is final. When no usable round exists within 64 rounds, the creator can take the prize back after 7 days.
 
@@ -121,9 +124,9 @@ $ELYQUANT is the Elyquant token on Elysium. Contract address: announced on https
 3. Contracts: deploy `ElyquantBeacon(minStake, slashAmount, revealWindow, minReveals)` with the values in `src/config/params.ts`, then `ElyquantRaffle(beacon)`. The `/deploy` page does both from a wallet, on localhost only. Put both addresses, the beacon's block and both transaction hashes in `src/config/contracts.ts`, then run `npm run verify-deployment`.
 4. After the deploy: `/` answers 200 and `/api/chain` returns JSON with `"live": true`.
 
-Contributors run `contributor/run.ts` on their own machine (never on the web host) with two paths in the environment: `ELYQUANT_CONTRIBUTOR_SEED_PATH` (a seed file from `npm run contributor:keygen -- <file>`) and `ELYQUANT_CONTRIBUTOR_GAS_KEY_PATH` (a file holding the account key, `0x` + 64 hex). Both files must be mode 600. `npm run contributor -- --join 0.1`, then `npm run contributor`.
+Contributors run `contributor/run.ts` on their own machine (never on the web host) with two paths in the environment: `ELYQUANT_CONTRIBUTOR_SEED_PATH` (a seed file from `npm run contributor:keygen -- <file>`) and `ELYQUANT_CONTRIBUTOR_GAS_KEY_PATH` (a file holding the account key, `0x` + 64 hex). Both files must be mode 600. `npm run contributor -- --join 2` (keygen prints this: twice the minimum stake), then `npm run contributor`.
 
-Running cost from the test gas: one round with three contributors is about 314,867 gas (three reveals and one finalize), about 0.00016 HYPE at a 0.5 gwei base fee; at most 144 rounds a day that is about 0.68 HYPE per 30 days for all three together. The `/evidence` page replaces this estimate with gas from real receipts once rounds run.
+Running cost estimate from full transaction gas (receipts on a local chain 99901, including the 21,000 intrinsic gas and the calldata of every transaction): one round with three contributors is three reveals of 67,277 gas and one finalize of 116,918 gas, 318,749 gas in total, about 0.00016 HYPE at a 0.5 gwei base fee; at most 144 rounds a day that is about 0.69 HYPE per 30 days for all three together. It is an estimate: the base fee changes, and the `/evidence` page replaces it with gas from real Elysium receipts once rounds run.
 
 ## Contributing
 

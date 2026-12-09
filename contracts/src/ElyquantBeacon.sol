@@ -19,7 +19,10 @@ pragma solidity 0.8.28;
  *   - With fewer than `minReveals` reveals the round is marked Failed and has NO output. getRandom() refuses it; nothing is
  *     ever filled in from an older round.
  *   - finalize() slashes every contributor who was expected in the round and did not reveal: `slashAmount` (or what is left of
- *     the stake) is burned, i.e. it stays locked in this contract forever and no function can move it.
+ *     the stake) is locked: it stays in this contract forever (counted in `locked`) and no function can move it.
+ *   - A contributor whose exit takes effect (requested, or removed for a stake below minStake) leaves the member list in the
+ *     same finalize() that closes its last expected round, so its slot is free for a new contributor at once. Its remaining
+ *     stake stays withdrawable with withdraw().
  *
  * Known limit (written on the site too): the last contributor to reveal can see everyone else's values and choose not to
  * reveal. That changes the output (one bit of choice per withholding contributor) and costs that contributor the slash.
@@ -40,7 +43,7 @@ contract ElyquantBeacon {
 
     /// Smallest stake accepted by join(); a contributor whose stake falls below it after a slash is removed at the next round.
     uint256 public immutable minStake;
-    /// HYPE burned from a contributor for each round it was expected in and did not reveal.
+    /// HYPE locked from a contributor for each round it was expected in and did not reveal.
     uint256 public immutable slashAmount;
     /// Seconds a round accepts reveals after it opens.
     uint64 public immutable revealWindow;
@@ -57,7 +60,7 @@ contract ElyquantBeacon {
         uint64 reveals; // values revealed so far (position on the hash chain)
         uint64 missed; // rounds slashed
         uint64 joinedAt; // timestamp of join()
-        bool member;
+        bool member; // has a record here (stake not withdrawn yet); in members() only until its exit takes effect
     }
 
     struct Round {
@@ -73,15 +76,16 @@ contract ElyquantBeacon {
     uint64 public currentRound;
     /// Most recent round with status Final (0 = none yet).
     uint64 public lastFinalRound;
-    /// Total HYPE burned by slashing. Locked here forever.
-    uint256 public burned;
-    /// Sum of all contributors' stakes.
+    /// Total HYPE taken by slashing. Locked here forever: balance == totalStake + locked.
+    uint256 public locked;
+    /// Sum of all contributors' stakes, including contributors that left the member list and have not withdrawn yet.
     uint256 public totalStake;
 
     mapping(address => Contributor) internal _contributors;
     mapping(uint64 => Round) internal _rounds;
     mapping(uint64 => mapping(address => bytes32)) internal _revealed;
-    /// Current members, sorted by address ascending (the order used for the output).
+    /// Current members (expected now or from a coming round), sorted by address ascending (the order used for the output).
+    /// A contributor leaves this list in the finalize() after which it is no longer expected.
     address[] internal _members;
 
     uint256 private _lock = 1;
@@ -206,7 +210,7 @@ contract ElyquantBeacon {
         emit ExitRequested(msg.sender, exitAt, false);
     }
 
-    /// Withdraw your whole remaining stake after your exit took effect, and leave the contributor list.
+    /// Withdraw your whole remaining stake after your exit took effect. You already left the member list in that finalize().
     function withdraw(address payable to) external nonReentrant {
         Contributor storage c = _contributors[msg.sender];
         if (!c.member) revert NotMember();
@@ -215,7 +219,6 @@ contract ElyquantBeacon {
         uint256 amount = c.stake;
         totalStake -= amount;
         delete _contributors[msg.sender];
-        _remove(msg.sender);
         emit Withdrawn(msg.sender, to, amount);
         (bool ok,) = to.call{value: amount}("");
         if (!ok) revert TransferFailed();
@@ -225,7 +228,8 @@ contract ElyquantBeacon {
 
     /**
      * Closes the open round once its reveal window has passed: computes the output (or marks it Failed), slashes every
-     * expected contributor who did not reveal, and opens the next round. Anyone can call it.
+     * expected contributor who did not reveal, drops every contributor that is not expected from the next round on from
+     * the member list (its stake stays withdrawable), and opens the next round. Anyone can call it.
      */
     function finalize(uint64 round) external nonReentrant {
         if (round != currentRound) revert WrongRound();
@@ -236,19 +240,27 @@ contract ElyquantBeacon {
         uint16 expected;
         uint16 reveals;
         uint256 n = _members.length;
+        uint256 kept;
         for (uint256 i; i < n; ++i) {
             address m = _members[i];
             Contributor storage c = _contributors[m];
-            if (!_expected(c, round)) continue;
-            ++expected;
-            bytes32 v = _revealed[round][m];
-            if (v != bytes32(0)) {
-                ++reveals;
-                packed = abi.encodePacked(packed, m, v);
-            } else {
-                _slash(m, c, round);
+            if (_expected(c, round)) {
+                ++expected;
+                bytes32 v = _revealed[round][m];
+                if (v != bytes32(0)) {
+                    ++reveals;
+                    packed = abi.encodePacked(packed, m, v);
+                } else {
+                    _slash(m, c, round);
+                }
+            }
+            // Keep the member only if it can still be expected in a later round; the list stays sorted.
+            if (c.exitRound == 0 || c.exitRound > round + 1) {
+                if (kept != i) _members[kept] = m;
+                ++kept;
             }
         }
+        for (uint256 i = kept; i < n; ++i) _members.pop();
 
         bool ok = reveals >= minReveals;
         r.status = ok ? STATUS_FINAL : STATUS_FAILED;
@@ -310,7 +322,7 @@ contract ElyquantBeacon {
         c.stake = uint128(left);
         c.missed += 1;
         totalStake -= amount;
-        burned += amount;
+        locked += amount;
         emit Slashed(m, round, amount, left);
         if (left < minStake && c.exitRound == 0) {
             // Not enough stake left to stand behind the next reveal: no longer expected from the next round.
@@ -336,15 +348,5 @@ contract ElyquantBeacon {
             --i;
         }
         _members[i] = who;
-    }
-
-    function _remove(address who) private {
-        uint256 n = _members.length;
-        uint256 i;
-        while (i < n && _members[i] != who) ++i;
-        for (; i + 1 < n; ++i) {
-            _members[i] = _members[i + 1];
-        }
-        _members.pop();
     }
 }

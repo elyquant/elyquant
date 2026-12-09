@@ -80,19 +80,6 @@ export const BEACON_ABI = [
  },
  {
   "type": "function",
-  "name": "burned",
-  "inputs": [],
-  "outputs": [
-   {
-    "name": "",
-    "type": "uint256",
-    "internalType": "uint256"
-   }
-  ],
-  "stateMutability": "view"
- },
- {
-  "type": "function",
   "name": "contributorInfo",
   "inputs": [
    {
@@ -243,6 +230,19 @@ export const BEACON_ABI = [
     "name": "",
     "type": "uint64",
     "internalType": "uint64"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "type": "function",
+  "name": "locked",
+  "inputs": [],
+  "outputs": [
+   {
+    "name": "",
+    "type": "uint256",
+    "internalType": "uint256"
    }
   ],
   "stateMutability": "view"

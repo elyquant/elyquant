@@ -7,8 +7,8 @@ import {ElyquantRaffle, IElyquantBeacon} from "../../src/ElyquantRaffle.sol";
 
 /// Shared setup: a beacon with the deployment parameters used on Elysium and helpers that hold each contributor's hash chain.
 abstract contract ElyquantBase is Test {
-    uint256 internal constant MIN_STAKE = 0.05 ether;
-    uint256 internal constant SLASH = 0.005 ether;
+    uint256 internal constant MIN_STAKE = 1 ether;
+    uint256 internal constant SLASH = 0.05 ether;
     uint64 internal constant WINDOW = 600;
     uint16 internal constant K = 2;
     uint256 internal constant CHAIN_LEN = 400;

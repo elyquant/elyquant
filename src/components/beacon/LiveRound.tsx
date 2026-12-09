@@ -121,7 +121,7 @@ export function LiveRound({ initial }: { initial: BeaconSnapshot | null }) {
               )}
             </div>
             <p className="hint">
-              {snap.members.length} contributor{snap.members.length === 1 ? "" : "s"} · {snap.totalStakeHype} HYPE staked · {snap.burnedHype} HYPE slashed and locked
+              {snap.members.length} contributor{snap.members.length === 1 ? "" : "s"} · {snap.totalStakeHype} HYPE staked · {snap.lockedHype} HYPE slashed and locked
             </p>
           </>
         )}
@@ -139,7 +139,7 @@ export function LiveStats({ initial }: { initial: BeaconSnapshot | null }) {
     [live ? (snap!.lastFinalRound ? `#${snap!.lastFinalRound.toLocaleString("en-US")}` : "none yet") : "—", "Latest final round"],
     [live ? String(snap!.members.length) : "—", "Contributors staked"],
     [live ? `${snap!.totalStakeHype} HYPE` : "—", "Total stake"],
-    [live ? `${snap!.burnedHype} HYPE` : "—", "Slashed and locked for good"],
+    [live ? `${snap!.lockedHype} HYPE` : "—", "Slashed and locked for good"],
   ];
   return (
     <div>
