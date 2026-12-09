@@ -1,0 +1,1 @@
+Elyquant: public random numbers on Elysium, built only from keccak256 hash chains.

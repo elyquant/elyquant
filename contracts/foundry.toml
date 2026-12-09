@@ -1,0 +1,30 @@
+[profile.default]
+src = "src"
+test = "test"
+out = "out"
+libs = ["lib"]
+solc_version = "0.8.28"
+# Elysium is deployed for the Paris EVM in this project: no PUSH0, MCOPY or TSTORE in the bytecode
+# (test/ElyquantParis.t.sol scans the creation and runtime code for those opcodes).
+evm_version = "paris"
+optimizer = true
+optimizer_runs = 200
+via_ir = true
+bytecode_hash = "none"
+cbor_metadata = false
+ast = true
+remappings = ["forge-std/=lib/forge-std/src/"]
+
+[fuzz]
+runs = 1024
+
+[invariant]
+runs = 64
+depth = 64
+fail_on_revert = false
+
+[rpc_endpoints]
+elysium = "https://rpc.elysium.kinetiq.xyz"
+
+[lint]
+lint_on_build = false
