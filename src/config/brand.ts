@@ -2,8 +2,8 @@
 // To publish the real contract address, replace the value of CA below. The header pill, the footer, the token page
 // and every explorer link derive from it. Anything that is not a 0x + 40 hex address is treated as "not published yet".
 
-/** Contract address of $ELYQUANT on Elysium. "TBA" until the owner publishes it. */
-const CA: string = "TBA";
+/** Contract address of $ELYQUANT on Elysium, live since 10 Dec 2026 (launched on Montra). */
+const CA: string = "0x9e4409ac69b0e77e382c41304059250fb3e275b3";
 
 /**
  * True once the domain points at this deployment. While false, the production *.vercel.app host is served as is (kept
@@ -119,12 +119,12 @@ export function chartUrl(address: string): string | null {
 }
 
 /**
- * The owner has not named a launchpad, so none is shown: the token page links the explorer and the DEXTools chart only.
+ * $ELYQUANT launched on Montra (10 Dec 2026; same token implementation as the owner's other Montra launches).
  * Elyquant itself never needs the token: every round, proof and raffle works without it.
  */
 export const LAUNCHPAD = {
-  name: "",
-  tokenUrl: (address: string) => chartUrl(address) ?? "",
+  name: "Montra",
+  tokenUrl: (address: string) => `https://montramarkets.xyz/token/${address.toLowerCase()}`,
 } as const;
 
 /** Launchpad link for the token, or null while no launchpad is named (or the CA is not set). */

@@ -111,7 +111,7 @@ The site offers to add it when you connect.
 
 ## Token
 
-$ELYQUANT is the Elyquant token on Elysium. Contract address: announced on https://useelyquant.xyz and by [@use_elyquant](https://x.com/use_elyquant) on X at launch; the team never sends direct messages first. It has no promised value. Token features (Concept): a request fee in $ELYQUANT for stage-2 callbacks, shared among the contributors who revealed; nothing in the current contracts reads the token.
+$ELYQUANT is the Elyquant token on Elysium. Contract address: `0x9e4409ac69b0e77e382c41304059250fb3e275b3` (launched on Montra; shown on https://useelyquant.xyz/token and posted by [@use_elyquant](https://x.com/use_elyquant)); the team never sends direct messages first. It has no promised value. Token features (Concept): a request fee in $ELYQUANT for stage-2 callbacks, shared among the contributors who revealed; nothing in the current contracts reads the token.
 
 ## Deploy your own
 
